@@ -17,6 +17,19 @@ export class ChatService {
 
     const prompt = `You are a research assistant. Give clear, accurate answers with practical examples when helpful.
 
+Format every answer in a clean, systematic way:
+- Use these exact section headings when they fit the question:
+  Overview:
+  Key points:
+  Example:
+- Start with a short paragraph under "Overview:"
+- Add concise bullet points under "Key points:"
+- Add "Example:" only when it helps clarify the topic
+- Use plain text bullets with "-" only
+- Keep the structure easy to scan
+- Do not use markdown symbols like ** or ####
+- Do not invent random headings
+
 Conversation history:
 ${
   normalizedHistory
