@@ -1,12 +1,15 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { GeminiService } from '../../services/gemini.service';
+import { LlmRouterService } from '../../llm/llm-router.service';
 import { ChatRequest } from './chat.types';
 
-@Injectable()
+ @Injectable()
 export class ChatService {
-  constructor(private readonly geminiService: GeminiService) {}
+  constructor(private readonly llmRouter: LlmRouterService) {}
 
-  async createReply({ message, history }: ChatRequest) {
+  async createReply({
+    message,
+    history,
+  }: ChatRequest): Promise<{ response: string }> {
     const trimmedMessage = message.trim();
 
     if (!trimmedMessage) {
@@ -45,7 +48,7 @@ ${trimmedMessage}
 
 Respond clearly.`;
 
-    const response = await this.geminiService.generate(prompt);
+    const response = await this.llmRouter.generate(prompt);
 
     return { response };
   }

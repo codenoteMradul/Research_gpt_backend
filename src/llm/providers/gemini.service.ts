@@ -5,14 +5,15 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { LLMProvider } from '../interfaces/llm-provider.interface';
 
 @Injectable()
-export class GeminiService {
+export class GeminiService implements LLMProvider {
   private client: GoogleGenerativeAI | null = null;
 
   private getClient() {
     if (!process.env.GEMINI_API_KEY) {
-      throw new InternalServerErrorException(
+      throw new ServiceUnavailableException(
         'GEMINI_API_KEY is not configured on the backend.',
       );
     }
@@ -24,9 +25,11 @@ export class GeminiService {
     return this.client;
   }
 
-  async generate(prompt: string) {
+  async generate(prompt: string): Promise<string> {
     try {
       const model = this.getClient().getGenerativeModel({
+        // Inference: Gemini 1.5 Flash has been retired, so use the current
+        // flash model to keep the primary provider working.
         model: 'gemini-2.5-flash',
       });
 
@@ -51,27 +54,12 @@ export class GeminiService {
 
       if (message.toLowerCase().includes('reported as leaked')) {
         throw new ForbiddenException(
-          'The configured Gemini API key has been disabled. Add a new GEMINI_API_KEY and restart the backend.',
-        );
-      }
-
-      if (
-        message.includes('403') ||
-        message.toLowerCase().includes('forbidden')
-      ) {
-        throw new ForbiddenException(
-          'Gemini rejected the request. Verify the API key and project permissions, then restart the backend.',
-        );
-      }
-
-      if (message.includes('429')) {
-        throw new ServiceUnavailableException(
-          'Gemini is rate limiting requests right now. Please try again in a moment.',
+          'The configured Gemini API key has been disabled.',
         );
       }
 
       throw new ServiceUnavailableException(
-        `Gemini is temporarily unavailable: ${message}`,
+        `Gemini API request failed: ${message}`,
       );
     }
   }
