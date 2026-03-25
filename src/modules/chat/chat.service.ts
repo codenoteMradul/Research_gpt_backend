@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { LlmRouterService } from '../../llm/llm-router.service';
 import { ChatRequest } from './chat.types';
 
- @Injectable()
+@Injectable()
 export class ChatService {
   constructor(private readonly llmRouter: LlmRouterService) {}
 
