@@ -22,6 +22,22 @@
       "messages": [],
       "createdAt": "2026-03-30T12:42:56.652Z",
       "updatedAt": "2026-03-30T12:42:56.652Z"
+    },
+    {
+      "id": "c517bfb0-0b03-419d-8e38-7bd9a1852d92",
+      "title": "New Chat",
+      "messages": [],
+      "userId": "8e31dd59-1848-4d94-89c4-52a48a2416a6",
+      "createdAt": "2026-03-30T13:41:12.056Z",
+      "updatedAt": "2026-03-30T13:41:12.056Z"
+    },
+    {
+      "id": "b15ede82-3bd5-46de-9eac-38cfab1c5ff8",
+      "title": "New Chat",
+      "messages": [],
+      "userId": "8e31dd59-1848-4d94-89c4-52a48a2416a6",
+      "createdAt": "2026-03-30T13:41:12.068Z",
+      "updatedAt": "2026-03-30T13:41:12.068Z"
     }
   ]
 }

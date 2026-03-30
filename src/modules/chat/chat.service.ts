@@ -93,12 +93,13 @@ Write a deep, structured, high-quality answer. Use headings, bullets, and clear 
     return { response };
   }
 
-  async createSession(title?: string): Promise<ChatSession> {
+  async createSession(userId: string, title?: string): Promise<ChatSession> {
     const now = new Date().toISOString();
     const session: ChatSession = {
       id: randomUUID(),
       title: this.normalizeTitle(title) ?? 'New Chat',
       messages: [],
+      userId,
       createdAt: now,
       updatedAt: now,
     };
@@ -106,21 +107,23 @@ Write a deep, structured, high-quality answer. Use headings, bullets, and clear 
     return this.chatStore.saveSession(session);
   }
 
-  async listSessions(): Promise<ChatSessionSummary[]> {
+  async listSessions(userId: string): Promise<ChatSessionSummary[]> {
     const sessions = await this.chatStore.listSessions();
 
-    return sessions.map(({ id, title, createdAt, updatedAt }) => ({
-      id,
-      title,
-      createdAt,
-      updatedAt,
-    }));
+    return sessions
+      .filter((session) => session.userId === userId)
+      .map(({ id, title, createdAt, updatedAt }) => ({
+        id,
+        title,
+        createdAt,
+        updatedAt,
+      }));
   }
 
-  async getSession(id: string): Promise<ChatSession> {
+  async getSession(id: string, userId: string): Promise<ChatSession> {
     const session = await this.chatStore.getSession(id);
 
-    if (!session) {
+    if (!session || session.userId !== userId) {
       throw new NotFoundException('Chat not found.');
     }
 
@@ -129,9 +132,14 @@ Write a deep, structured, high-quality answer. Use headings, bullets, and clear 
 
   async saveMessages({
     chatId,
+    userId,
     messages,
   }: SaveMessagesRequest): Promise<ChatSession> {
-    const session = await this.getSession(chatId);
+    if (!userId) {
+      throw new BadRequestException('User is required.');
+    }
+
+    const session = await this.getSession(chatId, userId);
     const normalizedMessages = this.normalizeMessages(messages);
 
     if (normalizedMessages.length === 0) {
@@ -154,8 +162,12 @@ Write a deep, structured, high-quality answer. Use headings, bullets, and clear 
     return this.chatStore.saveSession(nextSession);
   }
 
-  async renameSession(id: string, title: string): Promise<ChatSession> {
-    const session = await this.getSession(id);
+  async renameSession(
+    id: string,
+    userId: string,
+    title: string,
+  ): Promise<ChatSession> {
+    const session = await this.getSession(id, userId);
     const normalizedTitle = this.normalizeTitle(title);
 
     if (!normalizedTitle) {
@@ -169,7 +181,8 @@ Write a deep, structured, high-quality answer. Use headings, bullets, and clear 
     });
   }
 
-  async deleteSession(id: string): Promise<{ success: true }> {
+  async deleteSession(id: string, userId: string): Promise<{ success: true }> {
+    await this.getSession(id, userId);
     const deleted = await this.chatStore.deleteSession(id);
 
     if (!deleted) {

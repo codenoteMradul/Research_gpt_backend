@@ -14,6 +14,7 @@ export type ChatSession = {
   id: string;
   title: string;
   messages: ChatMessage[];
+  userId?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -29,6 +30,7 @@ export type CreateChatSessionRequest = {
 
 export type SaveMessagesRequest = {
   chatId: string;
+  userId?: string;
   messages: ChatMessage[];
 };
 

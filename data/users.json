@@ -1,0 +1,12 @@
+{
+  "users": [
+    {
+      "id": "8e31dd59-1848-4d94-89c4-52a48a2416a6",
+      "name": "Mradul Chourasia",
+      "email": "mradul.codenote@gmail.com",
+      "password": "$2b$10$wyHYFEQa2gFu3Mgw54Lq9OaKkdzQmr9dwYIKhNIdpD6S7nnivIrGS",
+      "createdAt": "2026-03-30T13:41:11.192Z",
+      "updatedAt": "2026-03-30T13:41:11.192Z"
+    }
+  ]
+}
