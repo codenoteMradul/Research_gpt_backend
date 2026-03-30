@@ -1,6 +1,18 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { LlmRouterService } from '../../llm/llm-router.service';
-import { ChatRequest } from './chat.types';
+import { ChatStore } from './chat.store';
+import {
+  ChatMessage,
+  ChatRequest,
+  ChatSession,
+  ChatSessionSummary,
+  SaveMessagesRequest,
+} from './chat.types';
 
 const SYSTEM_PROMPT = `
 You are an expert AI teacher, technical explainer, and research assistant.
@@ -42,7 +54,10 @@ Formatting requirements:
 
 @Injectable()
 export class ChatService {
-  constructor(private readonly llmRouter: LlmRouterService) {}
+  constructor(
+    private readonly llmRouter: LlmRouterService,
+    private readonly chatStore: ChatStore,
+  ) {}
 
   async createReply({
     message,
@@ -77,4 +92,147 @@ Write a deep, structured, high-quality answer. Use headings, bullets, and clear 
 
     return { response };
   }
+
+  async createSession(title?: string): Promise<ChatSession> {
+    const now = new Date().toISOString();
+    const session: ChatSession = {
+      id: randomUUID(),
+      title: this.normalizeTitle(title) ?? 'New Chat',
+      messages: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    return this.chatStore.saveSession(session);
+  }
+
+  async listSessions(): Promise<ChatSessionSummary[]> {
+    const sessions = await this.chatStore.listSessions();
+
+    return sessions.map(({ id, title, createdAt, updatedAt }) => ({
+      id,
+      title,
+      createdAt,
+      updatedAt,
+    }));
+  }
+
+  async getSession(id: string): Promise<ChatSession> {
+    const session = await this.chatStore.getSession(id);
+
+    if (!session) {
+      throw new NotFoundException('Chat not found.');
+    }
+
+    return session;
+  }
+
+  async saveMessages({
+    chatId,
+    messages,
+  }: SaveMessagesRequest): Promise<ChatSession> {
+    const session = await this.getSession(chatId);
+    const normalizedMessages = this.normalizeMessages(messages);
+
+    if (normalizedMessages.length === 0) {
+      throw new BadRequestException('At least one message is required.');
+    }
+
+    const nextMessages = [...session.messages, ...normalizedMessages];
+    const firstUserMessage = nextMessages.find((message) => message.role === 'user');
+
+    const nextSession: ChatSession = {
+      ...session,
+      title:
+        session.title === 'New Chat' && firstUserMessage
+          ? generateChatTitle(firstUserMessage.content)
+          : session.title,
+      messages: nextMessages,
+      updatedAt: new Date().toISOString(),
+    };
+
+    return this.chatStore.saveSession(nextSession);
+  }
+
+  async renameSession(id: string, title: string): Promise<ChatSession> {
+    const session = await this.getSession(id);
+    const normalizedTitle = this.normalizeTitle(title);
+
+    if (!normalizedTitle) {
+      throw new BadRequestException('Title is required.');
+    }
+
+    return this.chatStore.saveSession({
+      ...session,
+      title: normalizedTitle,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  async deleteSession(id: string): Promise<{ success: true }> {
+    const deleted = await this.chatStore.deleteSession(id);
+
+    if (!deleted) {
+      throw new NotFoundException('Chat not found.');
+    }
+
+    return { success: true };
+  }
+
+  private normalizeMessages(messages: ChatMessage[] | undefined) {
+    if (!Array.isArray(messages)) {
+      throw new BadRequestException('Messages must be an array.');
+    }
+
+    return messages
+      .map((message) => ({
+        role: message?.role,
+        content: typeof message?.content === 'string' ? message.content.trim() : '',
+      }))
+      .filter((message) => {
+        return (
+          (message.role === 'user' || message.role === 'assistant') &&
+          message.content.length > 0
+        );
+      });
+  }
+
+  private normalizeTitle(title?: string) {
+    if (typeof title !== 'string') {
+      return null;
+    }
+
+    const normalizedTitle = title.trim();
+    return normalizedTitle.length > 0 ? normalizedTitle : null;
+  }
+}
+
+function generateChatTitle(message: string) {
+  const normalized = message.replace(/\s+/g, ' ').trim();
+
+  if (!normalized) {
+    return 'New Chat';
+  }
+
+  const withoutPrefix = normalized
+    .replace(/^(how to|what is|what are|can you|could you|please|tell me about)\s+/i, '')
+    .replace(/[?.!]+$/, '')
+    .trim();
+
+  const candidate = withoutPrefix || normalized;
+  const words = candidate.split(' ').slice(0, 6);
+
+  if (words.length === 0) {
+    return 'New Chat';
+  }
+
+  return words
+    .map((word, index) => {
+      if (index === 0) {
+        return word.charAt(0).toUpperCase() + word.slice(1);
+      }
+
+      return word;
+    })
+    .join(' ');
 }

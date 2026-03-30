@@ -9,3 +9,29 @@ export type ChatRequest = {
   message: string;
   history: ChatMessage[];
 };
+
+export type ChatSession = {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ChatSessionSummary = Pick<
+  ChatSession,
+  'id' | 'title' | 'createdAt' | 'updatedAt'
+>;
+
+export type CreateChatSessionRequest = {
+  title?: string;
+};
+
+export type SaveMessagesRequest = {
+  chatId: string;
+  messages: ChatMessage[];
+};
+
+export type RenameChatSessionRequest = {
+  title: string;
+};
